@@ -97,6 +97,18 @@ impl<A: Sync + 'static> Timer<A> {
         });
         wake();
     }
+
+    /// Whether this timer has a current armed, queued or running invocation.
+    /// This is a snapshot; use an atomic region if a subsequent action depends
+    /// on it. Canceled running callbacks are excluded even before they return.
+    pub fn is_active(&self) -> bool {
+        access(|q| {
+            q.entries
+                .iter()
+                .flatten()
+                .any(|entry| entry.item.source(&self.version) && entry.item.current())
+        })
+    }
 }
 
 /// Queue a finite nonblocking invocation. No TaskContext is supplied, and no
@@ -485,19 +497,24 @@ mod tests {
     fn cancellation_and_rearm() {
         static CALLS: AtomicU32 = AtomicU32::new(0);
         static TIMER: Timer<AtomicU32> = Timer::new(Priority::Normal, |calls| {
+            assert!(TIMER.is_active());
             calls.fetch_add(1, Ordering::Relaxed);
             TIMER.cancel();
+            assert!(!TIMER.is_active());
             Some(1)
         });
         crate::port::test_port_reset();
         reset();
+        assert!(!TIMER.is_active());
         let context = unsafe { TaskContext::assume() };
         for ready in [false, true] {
             TIMER.start(&CALLS, if ready { 0 } else { 10 });
+            assert!(TIMER.is_active());
             if ready {
                 access(|q| q.promote(now()));
             }
             TIMER.cancel();
+            assert!(!TIMER.is_active());
             assert!(!run_one(&context, now() + 10));
         }
         assert_eq!(CALLS.load(Ordering::Relaxed), 0);

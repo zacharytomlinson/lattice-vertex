@@ -17,6 +17,52 @@ startup and reloads the watchdog during task progress. Automatic quiet/hold/neig
 deferral also lives in the common update service. Calling `select_trial` requires a matching SHA-256 digest and initial vectors; it
 does **not** authenticate a release signature.
 
+## Bare/custom nRF52840 board
+
+`layout::FULL_FLASH` uses the complete 1 MiB flash without a factory MBR,
+SoftDevice or USB recovery loader. The custom board's existing relay remains
+hardware-controlled; boot code does not acquire appliance pins.
+
+| Range | Purpose |
+| --- | --- |
+| `0x00000..0x08000` | Lattice loader, 32 KiB |
+| `0x08000..0x09000` | Boot progress, 4 KiB |
+| `0x09000..0x81000` | Active application, 480 KiB |
+| `0x81000..0xFA000` | Candidate/rollback plus one swap page, 484 KiB |
+| `0xFA000..0xFC000` | Transfer journal, 8 KiB |
+| `0xFC000..0x100000` | Protected configuration, 16 KiB |
+
+Build its loader from the kernel root, keeping artifacts separate from XIAO:
+
+```sh
+cargo +nightly build -Z build-std=core --release --locked \
+  --manifest-path src/port/nrf52840/boot/Cargo.toml \
+  --target thumbv7em-none-eabihf --features loader,full-flash \
+  --bin lattice-nrf52840-loader \
+  --target-dir src/port/nrf52840/boot/target/full-flash
+```
+
+The application linker and `image_storage` must both use `FULL_FLASH`; the public
+boot crate exports these boundaries for application build scripts. Its immutable
+64-byte geometry descriptor is at `0x7FC0`. The runtime checks the exact descriptor
+before lending writable flash. Descriptor format remains version 3; profile
+selection does not change the XIAO descriptor or addresses.
+
+Provision the matching loader and application through SWD on the actual custom
+board. First provisioning requires erased boot-state/journal/configuration regions;
+a device with existing firmware requires an explicit layout migration. Ordinary
+application replacement must preserve those regions. This profile would overwrite
+XIAO factory regions and is not a factory-DFU image. There is no USB fallback on the
+bare board: an invalid boot remains in a watchdog-fed recovery loop for SWD.
+The custom profile preserves P0.18 as GPIO, matching the board's user button.
+Already-programmed UICR reset-pin settings still require separate provisioning care.
+
+Linking uses `--nmagic` so segment-based writers do not see ELF header data below
+the intended image origin. Check file-backed LOAD ranges and initial vectors before
+provisioning. Current evidence is host layout checks and target builds, not physical
+boot/swap/power-loss qualification of this bare-board profile. A storage-only
+application does not gain a signed OTA receiver merely by using this loader.
+
 ## XIAO layout
 
 The single definition in [layout.rs](src/layout.rs) is consumed by the loader,

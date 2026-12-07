@@ -167,7 +167,14 @@ impl Time {
 pub(crate) fn valid_utc(ms: i64) -> bool {
     (MIN_UTC * 1000..MAX_UTC * 1000).contains(&ms)
 }
-pub(crate) fn monotonic_ms() -> u64 {
+/// Elapsed milliseconds in this boot's kernel timebase, shared with deferred
+/// deadlines. This is independent of civil/solar time and peer synchronization.
+/// Supported ports account for known synchronous flash stalls; raw RTOS ticks
+/// alone do not provide that guarantee. Resolution is port-dependent.
+///
+/// Callable from task context or a kernel-callable peripheral IRQ. It resets
+/// on reboot and does not provide a durable timestamp or cross-vertex ordering.
+pub fn monotonic_ms() -> u64 {
     #[cfg(feature = "port-esp32c6")]
     return esp_hal::time::Instant::now()
         .duration_since_epoch()

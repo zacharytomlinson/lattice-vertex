@@ -42,6 +42,8 @@ pub(crate) mod program;
 pub(crate) mod storage;
 #[cfg(feature = "use-mutexes")]
 pub(crate) mod time;
+#[cfg(feature = "use-mutexes")]
+pub use time::monotonic_ms;
 #[cfg(feature = "firmware-update")]
 pub mod update;
 #[cfg(feature = "host-link")]

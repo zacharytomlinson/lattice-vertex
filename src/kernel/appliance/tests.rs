@@ -339,6 +339,49 @@ fn binding_resolution() {
 }
 
 #[test]
+fn startup_observation_once() {
+    static SETTING: StateHandle<Device> =
+        StateHandle::new("startup-setting", |d: &Device| &d.value).nonvolatile();
+    static SETTINGS: [&StateHandle<Device>; 1] = [&SETTING];
+    static DECLARATION: Surface<Device, ()> = Surface::new(&[], &[]);
+    for restored in [None, Some(false), Some(true)] {
+        crate::port::test_port_reset();
+        let context = unsafe { TaskContext::assume() };
+        let owner = std::boxed::Box::leak(std::boxed::Box::new(
+            Appliance::new(&DECLARATION)
+                .with_settings(&SETTINGS)
+                .with_startup(|device, _| {
+                    assert_eq!(crate::port::xPortIsInsideInterrupt(), crate::types::pdFALSE);
+                    device
+                        .pin
+                        .store(u8::from(device.value.get().unwrap()), Relaxed);
+                    device.reads[0].fetch_add(1, Relaxed);
+                }),
+        ));
+        let device = owner.initialize(&context, Device::new([Some(false), None]));
+        assert_eq!(device.reads[0].load(Relaxed), 0);
+        if let Some(value) = restored {
+            owner
+                .restore_setting(
+                    SETTING.reference(),
+                    crate::ir::Type::Bool,
+                    Some(Value::boolean(value)),
+                )
+                .unwrap();
+        }
+        owner.seal();
+        for _ in 0..2 {
+            owner.start(&context);
+        }
+        assert_eq!(
+            (device.reads[0].load(Relaxed), device.pin.load(Relaxed)),
+            (1, u8::from(restored.unwrap_or(false)))
+        );
+        assert!(!owner.events.pending());
+    }
+}
+
+#[test]
 fn private_setting_policy() {
     static SETTING: StateHandle<Device> =
         StateHandle::new("setting", |d: &Device| &d.value).nonvolatile();

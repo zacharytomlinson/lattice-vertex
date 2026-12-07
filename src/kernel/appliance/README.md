@@ -150,13 +150,24 @@ appliance RF protocol and a dimmer's calibrated output mapping remain firmware c
 
 ## Startup
 
+`Appliance::with_startup(Device::start)` registers an optional
+`fn(&'static Device, &TaskContext)` setup action. The kernel calls it once after
+settings restoration, before arming its GPIO inputs and beginning RF formation.
+It runs interruptibly in task context, must remain bounded/nonblocking, and may
+start acquisition or schedule subsequent work. It does not wait for a peer.
+`initialize` alone only constructs and binds the device; it does not run this hook.
+This is ordinary device startup from restored state, not command replay. Device
+validation/recovery policy remains in that action; it can keep an unavailable
+sensor/controller inactive while the vertex remains accessible.
+
 1. Initialize the selected board/HAL and prepare initial or saved device state.
 2. Declare the state fields and native methods, then construct the static `Surface`
    and `Appliance`. A basic firmware imports no IR definitions.
 3. Call `initialize` once. It places the device in stable storage and connects all
    declared state/event sources. Declare board input actions with `port::on_edge`;
    the kernel enables them after protected settings have been restored.
-4. Declare bounded controller steps using `work::defer` and `work::Timer`. Optional
+4. Attach `with_startup` for setup that needs restored settings. Declare bounded
+   controller steps using `work::defer` and `work::Timer`. Optional
    appliance tasks may use the RTOS, but native command hooks must not block.
 5. Enter `kernel::start` or its storage/update variant. Firmware supplies no Lattice
    service loop, message construction, network policy or graph evaluator.
@@ -220,7 +231,10 @@ worker tasks or waiting-call tickets.
 nonblocking function. `work::Timer<A>` takes such an owner and a callback returning
 `Some(delay_ms)` to rearm or `None` to stop. Start replaces the timer's deadline;
 cancel invalidates armed/queued work and suppresses automatic rearm by an old
-invocation. Already-running Rust code finishes; callbacks remain interruptible.
+invocation. `is_active()` reads the existing timer record (armed, queued or running
+in its current generation); it does not require a firmware scheduling mirror.
+The result is a snapshot: keep a dependent check/action atomic. Already-running
+Rust code finishes; callbacks remain interruptible.
 Hardware interlocks must be checked/applied in an atomic state operation. No
 TaskContext is supplied to callbacks. The dispatcher blocks on notifications or
 its earliest deadline when idle.

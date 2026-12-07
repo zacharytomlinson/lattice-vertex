@@ -115,8 +115,33 @@ fn original(flash: &Flash) -> Vec<u8> {
 
 #[test]
 fn layout_and_staging_boundaries() {
-    assert!(layout::XIAO.valid());
-    assert_eq!(layout::XIAO.image_capacity(), 364 * 1024);
+    for (profile, capacity, origin) in [
+        (layout::XIAO, 364 * 1024, 0x27000),
+        (layout::FULL_FLASH, 480 * 1024, 0),
+    ] {
+        assert!(profile.valid());
+        assert_eq!(profile.loader_start, origin);
+        assert_eq!(profile.image_capacity(), capacity);
+        assert_eq!(profile.descriptor_address() + 64, profile.state_start);
+        assert_eq!(
+            profile.descriptor()[2..9],
+            [
+                profile.loader_start,
+                profile.state_start,
+                profile.active_start,
+                profile.dfu_start,
+                profile.journal_start,
+                profile.configuration_start,
+                profile.end,
+            ]
+        );
+        assert_eq!(profile.end - profile.configuration_start, 16 * 1024);
+    }
+    assert_eq!(layout::DESCRIPTOR, layout::XIAO.descriptor());
+    assert_eq!(
+        layout::DESCRIPTOR_ADDRESS,
+        layout::XIAO.descriptor_address()
+    );
     for (valid, crc, length, allowed) in [
         (1u16, 0x1234u16, 2804u32, true),
         (1, 0x1234, 0x8000, true),

@@ -137,3 +137,13 @@ Recurring civil calculations were additionally compared with the host timezone
 database at 2,928 samples across nine supported zones with zero mismatches; an
 irregular Morocco calendar was rejected. Boundary tests remain beside their owners,
 not in that one-off hardware exercise.
+
+## Firmware elapsed time
+
+`kernel::monotonic_ms()` exposes the same boot-local timebase used by
+`work::Timer`. Use it for acquisition timestamps and freshness rather than raw
+RTOS ticks: the Nordic flash adapter accounts for ticks lost during NVMC stalls,
+and C6 reads its hardware monotonic clock. It is available in task context and
+kernel-callable peripheral IRQs. It has no civil-time meaning, resets on reboot,
+and cannot order events between vertices. Hardware sampling duration and capture
+latency still belong to the acquisition driver; query resolution is port-dependent.

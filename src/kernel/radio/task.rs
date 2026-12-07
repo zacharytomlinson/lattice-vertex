@@ -441,9 +441,12 @@ impl Transport {
 
 extern "C" fn run(_: *mut c_void) {
     WAKE_TARGET.store(tasks::xTaskGetCurrentTaskHandle(), Ordering::Release);
+    let native = unsafe { NATIVE.take().unwrap() };
     // Restore on the resident task's stack, before PHY startup/formation and
     // before a trial can be confirmed. This requires no peer or physical sample.
     crate::kernel::program::runtime::restore();
+    let context = unsafe { crate::sync::TaskContext::assume() };
+    native.start(&context);
     crate::port::start_inputs();
     crate::kernel::program::runtime::poll();
     let peripheral = unsafe { PERIPHERAL.take().unwrap() };
@@ -473,6 +476,6 @@ extern "C" fn run(_: *mut c_void) {
     crate::kernel::peer::run(
         &mut transport,
         unsafe { DESCRIPTION.take().unwrap() },
-        unsafe { NATIVE.take().unwrap() },
+        native,
     )
 }

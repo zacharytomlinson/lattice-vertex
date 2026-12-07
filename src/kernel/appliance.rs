@@ -16,7 +16,7 @@ use core::{
     cell::UnsafeCell,
     mem::MaybeUninit,
     ptr,
-    sync::atomic::{AtomicPtr, AtomicU8, Ordering},
+    sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, Ordering},
 };
 
 /// Local retained-state installation failure. No new binding is published on failure.
@@ -48,6 +48,8 @@ pub struct Appliance<A: 'static, E: 'static> {
     name: Option<&'static str>,
     surface: &'static Surface<'static, A, E>,
     settings: &'static [&'static crate::surface::StateHandle<A>],
+    startup: Option<fn(&'static A, &TaskContext)>,
+    started: AtomicBool,
     control: UnsafeCell<StaticQueue_t>,
     native: UnsafeCell<MaybeUninit<A>>,
     maintenance: UnsafeCell<MaybeUninit<Mutex<()>>>,
@@ -74,6 +76,8 @@ impl<A: Send + Sync, E> Appliance<A, E> {
             name: None,
             surface,
             settings: &[],
+            startup: None,
+            started: AtomicBool::new(false),
             control: UnsafeCell::new(StaticQueue_t::new()),
             native: UnsafeCell::new(MaybeUninit::uninit()),
             maintenance: UnsafeCell::new(MaybeUninit::uninit()),
@@ -82,6 +86,16 @@ impl<A: Send + Sync, E> Appliance<A, E> {
             events: changes::Events::new(),
             installed: AtomicPtr::new(ptr::null_mut()),
         }
+    }
+
+    /// Register bounded device setup after settings restoration, before the
+    /// kernel arms GPIO inputs or starts RF formation. The callback runs once
+    /// per boot in task context with interrupts enabled. It must not block;
+    /// start acquisition or schedule subsequent work through the usual primitives.
+    /// It is not a replay of an earlier native command and does not require a peer.
+    pub const fn with_startup(mut self, startup: fn(&'static A, &TaskContext)) -> Self {
+        self.startup = Some(startup);
+        self
     }
 
     /// Declare private nonvolatile settings without exposing them over the network.
@@ -404,6 +418,7 @@ impl<A: Send + Sync + 'static, E: 'static> crate::ir::Surface for Appliance<A, E
 pub(crate) trait Native: Sync {
     fn ready(&self) -> bool;
     fn seal(&self) {}
+    fn start(&self, _context: &TaskContext) {}
     fn process_capture(&self, _context: &TaskContext, _captured: changes::Captured) {}
     fn owns(&self, instance: *const (), attribute: u64) -> bool;
     fn read(&self, attribute: u64) -> StateReadResult;
@@ -430,6 +445,18 @@ pub(crate) trait Native: Sync {
 }
 
 impl<A: Send + Sync, E> Native for Appliance<A, E> {
+    fn start(&self, context: &TaskContext) {
+        assert_eq!(
+            self.ready.load(Ordering::Acquire),
+            3,
+            "seal appliance before startup"
+        );
+        if !self.started.swap(true, Ordering::AcqRel) {
+            if let Some(startup) = self.startup {
+                startup(self.native(), context);
+            }
+        }
+    }
     fn settings(&self, visit: &mut dyn FnMut(u64, crate::ir::Type, Option<Value>)) {
         for s in self.persistent_states() {
             visit(s.reference(), s.definition().ty, s.read(self.native()));

@@ -21,7 +21,7 @@ bounded deferred work, awaiting physical qualification before appliance integrat
 | State changes | Authoritative RAM/register fields; atomic mutation followed by nonblocking capture | Both ports provide GPIO output/edge bindings and immediate validated command dispatch; selected GPIO/radio checks passed, hard timing bounds remain unproved |
 | Program installation | Protected persistence, validation, local computation sharing, paired connections, removal and reconstruction | Reuse ownership; LPD v1 retained; LPG v5 adds typed settings; no new logic grammar |
 | Program execution | Retained per-connection inputs/output, direct local reevaluation, sequenced HIGH/LOW updates and native-call argument tracking | Both chip directions checked; replace local record dispatch with LLVM-generated native code |
-| Time/solar | Commissioned UTC/location/civil rules, calculated boundaries, deadline events and peer reacquisition | Reuse local sources; deadline events resume the affected local connection |
+| Time/solar | Commissioned UTC/location/civil rules, deadlines, peer reacquisition and a public boot-local clock shared with firmware acquisition | Reuse local sources; deadline events resume the affected local connection |
 | Peer/radio | Formation, discovery, adjacency, addressed forwarding, MAC ACK/retry and protected receive queues | Reuse; addressed signals reuse delivery; active heartbeat remains deferred |
 | IR availability | Explicit optional models; discovery advertises absent/incomplete/declared-complete without extra frame bytes | Nucleus can skip incomplete declarations; native controls do not require IR |
 | Observation delivery | Best-effort exposed-value broadcasts plus reliable addressed connection updates | Retained input acceptance is independent of the bounded notice cache |
@@ -29,7 +29,7 @@ bounded deferred work, awaiting physical qualification before appliance integrat
 | Manual continuous control | Pinned paths, compact argument messages, latest-target preparation and feedback | Reuse where applicable; its coalescing policy is not automatically circuit policy |
 | Native execution | Bounded immediate typed calls, kernel setters/toggles and deferred responses; native workers removed | Validate physical IRQ/command latency on both ports |
 | Deferred work and timers | One dispatcher replaces the state task; priority/FIFO work, one-shot/rearming timers and queued-callback cancellation | Register commits are atomic; callbacks are interruptible. Timings still require qualification |
-| Storage and updates | One flash owner; protected programs/time/settings; coalesced nonvolatile commitment and startup restore; signed OTA | Settings share existing capacity; flash stalls and physical recovery require hardware qualification |
+| Storage and updates | One flash owner; protected programs/time/settings; coalesced commitment; signed OTA; factory-XIAO and bare nRF flash profiles | Bare-board profile has host/build checks; its physical provisioning remains unqualified |
 | Host and retained state | Optional USB attachment; firmware-bound history helper | USB is not an ordinary appliance requirement; automation-authored history stays deferred |
 | Hardware circuit backend | Not implemented on either chipset | Separate investigation of complete signal paths, including RF; isolated predicate offload is not end-to-end proof |
 
@@ -79,6 +79,7 @@ flowchart TB
     hardware["Complete hardware signal paths: separate investigation"]
 
     firmware --> appliance
+    firmware -->|private controller events| work
     appliance --> state_events
     state_events --> work
     work --> changes
@@ -110,6 +111,7 @@ flowchart TB
     peer -->|validated commands| native
     state_events -->|dirty settings| storage
     storage -->|startup restoration| state_events
+    peer -->|after restoration: device setup| appliance
     peer --> rtos
 
     firmware -.-> compiler
@@ -145,7 +147,17 @@ with the existing surface/appliance owners; it does not add a second runtime.
 The kernel implementation now includes authoritative RAM/MMIO state, immediate
 bounded native operations, port-owned input edges, IRQ command dispatch, prioritized
 deferred work/timers, and automatic nonvolatile settings through the existing store.
-Host properties and both MCU release builds are checked; consumer firmware is untouched.
+Host properties and both MCU release builds are checked. The relay now consumes
+the public boundary; diffuser acquisition/controller code and a configured custom-board
+image now build. The diffuser contains only power/intensity; installation wiring
+connects the separate COMP/PPI/TIMER detector to a private cycling policy. Period
+selection uses the last completed window, relative delivery error and an
+intensity-dependent spacing score, with bounded preparation steps. Cycle events
+reuse the prepared result. Direct power writes leave scheduled work intact; only
+intensity persists. CT commissioning and physical board validation remain open.
+An optional post-restoration startup action provides explicit ordering for device
+acquisition before kernel input IRQs and RF formation; host properties and both
+MCU builds pass. Physical acquisition with this hook is not yet qualified.
 The [component guide](../src/kernel/appliance/README.md) owns the API and limitations.
 
 **Next: appliance integration.**

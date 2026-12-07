@@ -9,6 +9,8 @@ license = "MIT"
 
 [features]
 loader = ["dep:embassy-nrf", "dep:cortex-m", "dep:cortex-m-rt"]
+# Bare nRF52840 board: Lattice begins at reset address zero; no factory loader.
+full-flash = ["embassy-nrf?/reset-pin-as-gpio"]
 
 [[bin]]
 name = "lattice-nrf52840-loader"

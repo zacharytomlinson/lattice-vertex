@@ -139,11 +139,12 @@ Deferred work consists of bounded invocations, not an entire update stream or a
 long-lived appliance controller. Select the most urgent ready invocation, preserve
 FIFO order within its priority, execute its bounded step, then reconsider priorities.
 A timer retains a deadline and schedules an invocation; cancellation invalidates
-both armed deadlines and queued invocations. A diffuser can retain an intensity
-setting, react to fan-on with its first cycle step, react to fan-off by immediately
-clearing output/canceling cycle work, and calculate each later interval from the
-current settings. No sleeping appliance thread is implied. Immediate interlocks
-must remain effective against stale deferred work.
+both armed deadlines and queued invocations. Installation wiring can connect an
+external availability input to a private timing policy that schedules output
+transitions. The appliance retains its own controls; the observation and timing
+policy do not become appliance attributes. Prepared timing is reused by finite
+event callbacks, with no sleeping appliance thread. Immediate interlocks must
+remain effective against stale deferred work.
 
 Retention is independent of execution urgency. A volatile value has only its live
 representation. A nonvolatile value changes immediately and automatically schedules
@@ -152,6 +153,12 @@ Repeated writes may coalesce for persistence only; actual state-change events ar
 not thereby coalesced. Restore the last committed settings before enabling their
 dependent behavior. Deferred durability can lose uncommitted updates on power loss;
 it does not require a firmware rebuild or a direct UICR write for each mutation.
+
+Firmware may declare a bounded setup action that the kernel invokes once after
+settings restoration and before arming kernel-owned input IRQs or starting RF
+formation. It can start acquisition and initialize device control from restored
+settings and current observations without depending on task-priority ordering or
+a network peer. This setup is distinct from replaying a previously issued command.
 
 Queue/burst bounds are kernel obligations. An unexpected capture overflow is a
 kernel fault, not an instruction for firmware to retry a physical action that has

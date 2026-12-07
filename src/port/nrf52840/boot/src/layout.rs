@@ -19,6 +19,32 @@ pub struct Layout {
 }
 
 impl Layout {
+    /// Immutable geometry record at the end of this layout's loader reservation.
+    pub const fn descriptor_address(self) -> u32 {
+        self.state_start - 64
+    }
+
+    pub const fn descriptor(self) -> [u32; 16] {
+        [
+            0x54414c4c,
+            3,
+            self.loader_start,
+            self.state_start,
+            self.active_start,
+            self.dfu_start,
+            self.journal_start,
+            self.configuration_start,
+            self.end,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+        ]
+    }
+
     pub const fn image_capacity(self) -> u32 {
         self.dfu_start - self.active_start
     }
@@ -71,27 +97,22 @@ pub const XIAO: Layout = Layout {
     end: 0xed000,
 };
 
+/// Bare/custom nRF52840: loader at the hardware reset vector, two 480 KiB
+/// application slots, one swap page, transfer journal and protected settings.
+pub const FULL_FLASH: Layout = Layout {
+    loader_start: 0x00000,
+    state_start: 0x08000,
+    active_start: 0x09000,
+    dfu_start: 0x81000,
+    journal_start: 0xfa000,
+    configuration_start: 0xfc000,
+    end: FLASH_END,
+};
+
 /// Immutable loader descriptor at a fixed location. The application checks it
 /// before flash access; an old loader could otherwise swap through configuration.
-pub const DESCRIPTOR_ADDRESS: u32 = XIAO.state_start - 64;
-pub const DESCRIPTOR: [u32; 16] = [
-    0x54414c4c,
-    3,
-    XIAO.loader_start,
-    XIAO.state_start,
-    XIAO.active_start,
-    XIAO.dfu_start,
-    XIAO.journal_start,
-    XIAO.configuration_start,
-    XIAO.end,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-];
+pub const DESCRIPTOR_ADDRESS: u32 = XIAO.descriptor_address();
+pub const DESCRIPTOR: [u32; 16] = XIAO.descriptor();
 
 /// The factory loader checks this many bytes from 0x27000 on every reset.
 /// Only a valid application with a disabled CRC or an immutable-loader-only
@@ -104,3 +125,4 @@ pub fn xiao_factory_crc_allows_updates(settings: &[u8; 12]) -> bool {
 }
 
 const _: () = assert!(XIAO.valid());
+const _: () = assert!(FULL_FLASH.valid());

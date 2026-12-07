@@ -8,6 +8,10 @@
 //! loader watchdog handoff.
 
 pub mod layout;
+#[cfg(feature = "full-flash")]
+pub const LOADER_LAYOUT: layout::Layout = layout::FULL_FLASH;
+#[cfg(not(feature = "full-flash"))]
+pub const LOADER_LAYOUT: layout::Layout = layout::XIAO;
 #[cfg(feature = "loader")]
 pub mod watchdog;
 
