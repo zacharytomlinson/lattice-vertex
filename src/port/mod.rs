@@ -28,6 +28,7 @@
 //! - `port-cortex-m7` - ARM Cortex-M7 (same as CM4F per FreeRTOS docs)
 //! - `port-nrf52840` - Nordic nRF52840, Cortex-M4F with automatic kernel vectors
 //! - `port-esp32c6` - ESP32-C6, esp-hal startup and interrupts, SYSTIMER tick
+//! - `port-bl808` - BL808 M0/E907, native HAL, CLIC entry and full FP context
 //! - `port-riscv32` - RISC-V RV32 (standard CLINT timer)
 //! - `port-cortex-a9` - ARM Cortex-A9 (ARMv7-A, GIC, SWI for context switch)
 //! - `port-cortex-a53` - ARM Cortex-A53 (ARMv8-A/AArch64, GIC, SMC for context switch)
@@ -164,6 +165,7 @@ pub use test::*;
 
 #[cfg(all(
     feature = "port-dummy",
+    not(feature = "port-bl808"),
     not(feature = "port-nrf52840"),
     not(feature = "port-esp32c6"),
     not(feature = "port-cortex-m0"),
@@ -178,6 +180,7 @@ pub use test::*;
 mod dummy;
 #[cfg(all(
     feature = "port-dummy",
+    not(feature = "port-bl808"),
     not(feature = "port-nrf52840"),
     not(feature = "port-esp32c6"),
     not(feature = "port-cortex-m0"),
@@ -248,6 +251,17 @@ pub mod esp32c6;
     ))
 ))]
 pub use esp32c6::*;
+
+/// BL808 M0/E907 architecture and peripheral integration; no WLAN binding yet.
+#[cfg(feature = "port-bl808")]
+pub mod bl808;
+#[cfg(feature = "port-bl808")]
+pub use bl808::*;
+
+// Pure ABI properties can run on the host without selecting the hardware port.
+#[cfg(all(test, feature = "port-test"))]
+#[path = "bl808/context.rs"]
+mod bl808_context;
 
 // =============================================================================
 // Port-independent constants (from portable.h)

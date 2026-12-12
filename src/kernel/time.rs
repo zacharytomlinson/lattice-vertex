@@ -175,6 +175,8 @@ pub(crate) fn valid_utc(ms: i64) -> bool {
 /// Callable from task context or a kernel-callable peripheral IRQ. It resets
 /// on reboot and does not provide a durable timestamp or cross-vertex ordering.
 pub fn monotonic_ms() -> u64 {
+    #[cfg(feature = "port-bl808")]
+    return crate::port::bl808::hal::time::now_us().expect("M0 monotonic clock") / 1000;
     #[cfg(feature = "port-esp32c6")]
     return esp_hal::time::Instant::now()
         .duration_since_epoch()
@@ -184,6 +186,7 @@ pub fn monotonic_ms() -> u64 {
         ticks_ms(extended_ticks() + crate::port::nrf52840::update::elapsed_ticks())
     });
     #[cfg(not(any(
+        feature = "port-bl808",
         feature = "port-esp32c6",
         all(feature = "port-nrf52840", feature = "nrf52840-update")
     )))]

@@ -21,6 +21,16 @@ without a heap allocator, USB, test hooks or an IR model.
 | --- | --- | --- |
 | ESP32-C6 | `port-esp32c6` | `riscv32imac-unknown-none-elf` |
 | nRF52840 | `port-nrf52840` | `thumbv7em-none-eabihf` |
+| BL808 M0/E907 (CPU port) | `port-bl808` | `riscv32imafc-unknown-none-elf` |
+
+The [BL808 port](src/port/bl808/README.md) adds scheduler, CLIC/FPU context,
+MTIME and GPIO input integration using the pinned native HAL. Its
+[qualification firmware](src/port/bl808/tests/README.md) passes scheduler checks,
+continued task progress, GPIO input loopback, flash read and watchdog reboot on
+hardware. The cache-enabled scratch build also passes flash erase/program/readback
+and warm watchdog reboot.
+WLAN/INC, mapped GPIO output, peer startup and product OTA/storage are not available
+on this port yet; it uses `start_scheduler`, not the radio-backed `kernel::start`.
 
 The default `port-dummy` is compile-only; disable default features in firmware.
 Use a published, pinned Git revision for reproducible remote builds. A Git

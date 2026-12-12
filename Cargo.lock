@@ -71,6 +71,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
+name = "bl808-hal"
+version = "0.1.0"
+source = "git+https://github.com/zacharytomlinson/bl808-hal?rev=b44206137983e1d6fb6101ee6f8c5e42c1ce4329#b44206137983e1d6fb6101ee6f8c5e42c1ce4329"
+dependencies = [
+ "embedded-storage",
+]
+
+[[package]]
 name = "block-buffer"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1151,6 +1159,7 @@ dependencies = [
 name = "lattice-vertex"
 version = "0.3.0"
 dependencies = [
+ "bl808-hal",
  "byte",
  "cortex-m",
  "cortex-m-rt",

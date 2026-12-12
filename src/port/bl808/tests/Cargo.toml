@@ -1,0 +1,18 @@
+[package]
+name = "lattice-bl808-kernel-smoke"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+lattice-vertex = { path = "../../../..", default-features = false, features = ["port-bl808", "timers", "stack-overflow-check"] }
+embedded-storage = "0.3.1"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+debug = 2
+panic = "abort"

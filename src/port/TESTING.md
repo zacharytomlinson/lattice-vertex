@@ -9,6 +9,7 @@ code lives beside `kernel::radio`, and discovery notes beside `kernel::peer`.
 | Check | What it exercises |
 | --- | --- |
 | [C6](esp32c6/tests/README.md) and [Nordic](nrf52840/tests/README.md) smoke binaries | Static tasks, critical sections, interrupt wakeups, preemption, and register preservation |
+| [BL808 M0](bl808/tests/README.md) smoke binary | CLIC entry, full integer/FP switching, elapsed ticks, timers, input IRQs, SRAM flash handoff and watchdog; no radio |
 | [Radio probe](../kernel/radio/TESTING.md) | Selected radio port, resident kernel task, IRQ notifications, receive/transmit handling, and bounded buffers |
 | [Peer discovery](../kernel/peer/TESTING.md) | Ordinary kernel channel selection, rendezvous, discovery, and founder-independent participation |
 | [Surface reads](../kernel/peer/EXPOSURE.md) | Compact owner discovery, bounded requested ranges, and relay forwarding |

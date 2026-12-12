@@ -16,7 +16,7 @@ bounded deferred work, awaiting physical qualification before appliance integrat
 
 | Area | Current implementation | Boundary / next use |
 | --- | --- | --- |
-| RTOS and CPU ports | FreeRTOS-derived tasks, interrupts, timers and synchronization on C6/Nordic | Reuse while useful; replaceable substrate beneath the Lattice firmware contract |
+| RTOS and CPU ports | FreeRTOS-derived tasks, interrupts, timers and synchronization on C6/Nordic; BL808 M0 has scheduler/context, GPIO input, watchdog, flash-write and cache-enabled warm-reboot evidence | CPU/peripheral bring-up complete; mapped GPIO output and WLAN integration remain separate |
 | Appliance surface | Compile-time names exposed on demand, concrete State values, automatic field/event registration, ordinary native methods and optional IR metadata | Exercise the first interface in real appliance firmware; names do not change durable bindings or compatibility fingerprints |
 | State changes | Authoritative RAM/register fields; atomic mutation followed by nonblocking capture | Both ports provide GPIO output/edge bindings and immediate validated command dispatch; selected GPIO/radio checks passed, hard timing bounds remain unproved |
 | Program installation | Protected persistence, validation, local computation sharing, paired connections, removal and reconstruction | Reuse ownership; LPD v1 retained; LPG v5 adds typed settings; no new logic grammar |
@@ -70,6 +70,7 @@ flowchart TB
     storage["kernel/storage: protected configuration and flash ownership"]
     update["kernel/update: signed whole-image updates"]
     ports["C6 / nRF52840: CPU, radio, flash, boot and peripheral ownership"]
+    bl808["BL808 M0: CPU/CLIC/FP, MTIME and input IRQs; fixed native HAL"]
     rtos["Inherited RTOS: tasks, notifications and timers"]
     host["Optional host endpoint / lattice-tools client"]
     channels["radio/channel: shared Unique, Temporal and Complete policies"]
@@ -106,6 +107,8 @@ flowchart TB
     update -.->|select retained stock| ports
     ports --> storage
     ports --> rtos
+    bl808 --> rtos
+    time --> bl808
     work --> rtos
     ports -->|qualified IRQ actions| native
     peer -->|validated commands| native
@@ -141,6 +144,18 @@ graph evaluator or message construction. The state/event interface stays
 with the existing surface/appliance owners; it does not add a second runtime.
 
 ## Next implementation milestone
+
+**BL808 CPU/peripheral bring-up is complete for the tested Ox64 fixture.** The pinned
+native HAL remains unchanged. Ox64 scheduler/context checks, continued task progress,
+GPIO input loopback, read-only flash and explicit watchdog reboot pass;
+explicit instruction-cache setup resolves scratch-build startup starvation and
+erase/program/readback and warm watchdog reboot pass with continued scheduler
+progress and zero reported failures. The
+[port notes](../src/port/bl808/README.md) own the context/flash contracts, the exact
+missing GPIO output-latch binding, and separate WLAN transport work. No INC,
+802.15.4-over-WLAN adapter, peer startup or product OTA layout is implied.
+The [physical procedure](../src/port/bl808/tests/README.md) distinguishes scheduler,
+GPIO, flash and watchdog evidence. Existing C6/Nordic behavior remains unchanged.
 
 **Complete the kernel contract before changing appliance firmware.**
 

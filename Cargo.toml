@@ -31,6 +31,7 @@ port-cortex-m3 = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
 port-cortex-m4f = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
 port-cortex-m7 = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
 port-nrf52840 = ["use-mutexes", "dep:cortex-m", "dep:cortex-m-rt", "cortex-m/critical-section-single-core", "dep:embassy-nrf", "dep:embassy-sync", "arch-32bit", "tick-32bit"]
+port-bl808 = ["use-mutexes", "dep:bl808-hal", "arch-32bit", "tick-32bit"]
 port-riscv32 = ["dep:riscv", "dep:riscv-rt", "arch-32bit", "tick-32bit"]
 port-esp32c6 = ["use-mutexes", "dep:esp-hal", "dep:esp-phy", "dep:esp-sync", "dep:esp-wifi-sys-esp32c6", "dep:embassy-sync", "dep:heapless", "arch-32bit", "tick-32bit"]
 port-cortex-a9 = ["arch-32bit", "tick-32bit"]
@@ -138,6 +139,9 @@ lattice-ir = { git = "ssh://git@github.com/zacharytomlinson/lattice-ir.git", rev
 # Portable MAC framing for common peer discovery; no allocator or radio driver.
 ieee802154 = "=0.6.1"
 byte = { version = "0.2.7", default-features = false }
+
+# Fixed native M0 HAL; WLAN transport is deliberately not enabled by this port.
+bl808-hal = { git = "https://github.com/zacharytomlinson/bl808-hal", rev = "b44206137983e1d6fb6101ee6f8c5e42c1ce4329", optional = true }
 
 # Cortex-M support (optional, for port-cortex-m*)
 cortex-m = { version = "0.7", optional = true }

@@ -45,6 +45,7 @@
 //!
 //! - `port-dummy` - Dummy port for compilation (default, panics at runtime)
 //! - `port-esp32c6` / `port-nrf52840` - Supported MCU and radio integration
+//! - `port-bl808` - BL808 M0 CPU/CLIC/FPU/timer port; WLAN integration is separate
 //! - `arch-32bit` - 32-bit architecture types (default)
 //! - `arch-64bit` - 64-bit architecture types
 //! - `tick-32bit` - 32-bit tick counter (default)
@@ -73,6 +74,7 @@
     feature = "port-cortex-m4f",
     feature = "port-cortex-m7",
     feature = "port-riscv32",
+    feature = "port-bl808",
     feature = "port-esp32c6",
     feature = "port-nrf52840",
     feature = "port-cortex-a9",
@@ -183,6 +185,24 @@ compile_error!("FreeRTOS-in-Rust port features are mutually exclusive");
         feature = "port-cortex-a9",
         feature = "port-cortex-a53",
         feature = "port-esp32c6"
+    )
+))]
+compile_error!("FreeRTOS-in-Rust port features are mutually exclusive");
+
+#[cfg(all(
+    feature = "port-bl808",
+    any(
+        feature = "port-dummy",
+        feature = "port-test",
+        feature = "port-riscv32",
+        feature = "port-cortex-m0",
+        feature = "port-cortex-m3",
+        feature = "port-cortex-m4f",
+        feature = "port-cortex-m7",
+        feature = "port-cortex-a9",
+        feature = "port-cortex-a53",
+        feature = "port-nrf52840",
+        feature = "port-esp32c6",
     )
 ))]
 compile_error!("FreeRTOS-in-Rust port features are mutually exclusive");

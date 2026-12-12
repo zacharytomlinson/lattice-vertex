@@ -54,11 +54,13 @@ pub const configUSE_PREEMPTION: BaseType_t = 1;
 pub const configMAX_PRIORITIES: UBaseType_t = 5;
 
 /// Stack size for the idle task (in words, not bytes)
-#[cfg(not(feature = "port-esp32c6"))]
+#[cfg(not(any(feature = "port-esp32c6", feature = "port-bl808")))]
 pub const configMINIMAL_STACK_SIZE: usize = 128;
 
 /// C6 peripheral handlers run on the interrupted task's stack through esp-hal.
-#[cfg(feature = "port-esp32c6")]
+/// BL808 reserves 288 bytes of every task stack for its full integer/FP frame;
+/// the timer daemon also needs ordinary Rust call-stack space beyond that frame.
+#[cfg(any(feature = "port-esp32c6", feature = "port-bl808"))]
 pub const configMINIMAL_STACK_SIZE: usize = 512;
 
 /// Tick rate in Hz (1000 = 1ms ticks, standard for most applications)
